@@ -10,6 +10,7 @@ using OnlyT.Utils;
 using OnlyT.ViewModel;
 using OnlyT.ViewModel.Messages;
 using MaterialDesignThemes.Wpf;
+using System.Linq;
 
 namespace OnlyT.Windows;
 
@@ -23,7 +24,7 @@ public partial class MainWindow : Window
 
     private const double MainWindowMinNormalWidth = 250;
     private const double MainWindowMinNormalHeight = 200;
-            
+
     private const double MainWindowMinWidthAbsolute = 143;
     private const double MainWindowMinHeightAbsolute = 118;
 
@@ -178,7 +179,7 @@ public partial class MainWindow : Window
     }
 
     private void OnDarkModeChanged(object recipient, DarkModeChangedMessage message)
-    {        
+    {
         var optionsService = Ioc.Default.GetService<IOptionsService>()!;
         var isDarkMode = optionsService.Options.DarkModeToggle;
 
@@ -188,21 +189,41 @@ public partial class MainWindow : Window
         theme.SetBaseTheme(isDarkMode ? Theme.Dark : Theme.Light);
         paletteHelper.SetTheme(theme);
 
-        // Update custom colours dictionary
-        var app = (App)Application.Current;
-        app.Resources.MergedDictionaries.RemoveAt(app.Resources.MergedDictionaries.Count - 1); // Remove old custom colours
-        app.Resources.MergedDictionaries.Add(
-            new ResourceDictionary { Source = new Uri(isDarkMode ? 
-                "Themes/CustomColoursDark.xaml" : "Themes/CustomColours.xaml", UriKind.Relative) });
+        const string lightPath = "Themes/CustomColours.xaml";
+        const string darkPath = "Themes/CustomColoursDark.xaml";
+
+        var mergedDictionaries = Application.Current.Resources.MergedDictionaries;
+
+        var newColours = new ResourceDictionary
+        {
+            Source = new Uri(isDarkMode ? darkPath : lightPath, UriKind.Relative)
+        };
+
+        // Find the existing custom colours dictionary if one has already been added
+        var oldColours = mergedDictionaries.FirstOrDefault(d =>
+            d.Source != null &&
+            (d.Source.OriginalString.EndsWith(lightPath, StringComparison.OrdinalIgnoreCase) ||
+            d.Source.OriginalString.EndsWith(darkPath, StringComparison.OrdinalIgnoreCase)));
+
+        if(oldColours != null)
+        {
+            // Replace the existing dictionary in place with new one
+            mergedDictionaries[mergedDictionaries.IndexOf(oldColours)] = newColours;
+        }
+        else
+        {
+            // No existing dictionary found - add as new entry
+            mergedDictionaries.Add(newColours);
+        }
 
         var darkModeInt = isDarkMode ? 1 : 0;
-        
+
         _ = NativeMethods.DwmSetWindowAttribute(
             new WindowInteropHelper(this).Handle,
             NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE,
             ref darkModeInt,
             sizeof(int));
-    }    
+    }
 
     private void WindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
     {
