@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -10,7 +11,6 @@ using OnlyT.Utils;
 using OnlyT.ViewModel;
 using OnlyT.ViewModel.Messages;
 using MaterialDesignThemes.Wpf;
-using System.Linq;
 
 namespace OnlyT.Windows;
 
@@ -205,7 +205,7 @@ public partial class MainWindow : Window
             (d.Source.OriginalString.EndsWith(lightPath, StringComparison.OrdinalIgnoreCase) ||
             d.Source.OriginalString.EndsWith(darkPath, StringComparison.OrdinalIgnoreCase)));
 
-        if(oldColours != null)
+        if (oldColours != null)
         {
             // Replace the existing dictionary in place with new one
             mergedDictionaries[mergedDictionaries.IndexOf(oldColours)] = newColours;
